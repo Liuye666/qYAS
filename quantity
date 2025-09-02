@@ -1,0 +1,113 @@
+library(ade4)
+library(vegan)
+#library(packfor)
+library(Hmisc)
+library(magrittr)
+setwd("your/path")
+envs <- read.delim('YAS.txt', row.names = 1)
+env<-as.matrix(envs)
+co_linear <- varclus(env, similarity="spear")
+co_linear
+plot(co_linear)
+varespec1 <- read.delim('rare.otu.txt', row.names = 1)
+
+env %>%
+  data.frame() ->env2
+env2
+
+spechem.physio2 <- rda(t(varespec1) ~ Y+A+S, data=env2, scale=FALSE)
+
+scrs<-scores(spechem.physio2,display=c("wa","sp","lc","bp"))
+
+aa=as.data.frame(scrs$species)
+aa
+write.csv(aa, file = "axis_ASV_YAS_original.csv")
+
+bb=as.data.frame(scrs$biplot)
+bb
+write.csv(bb, file = "axis_factors_YAS_origina.csv")
+
+
+# 定义坐标转换函数
+coordinate_transform <- function(x, y, a, b, c, d, e, f) {
+  x_prime <- a * x + b * y + e
+  y_prime <- c * x + d * y + f
+  return(c(x_prime, y_prime))
+}
+
+
+
+# 原始坐标 Y S A
+original_coords <- matrix(c(
+  -0.5286057, 0.8488675,
+  0.7324479, 0.6808231,
+  -0.05500295, -0.9984862,
+  0, 0
+), ncol = 2, byrow = TRUE)
+
+# 新坐标
+new_coords <- matrix(c(
+  0.87, -0.5,
+  0, 1,
+  -0.87, -0.5,
+  0, 0
+), ncol = 2, byrow = TRUE)
+
+# 构造方程组
+A <- matrix(0, nrow = 8, ncol = 6)  # 8行6列矩阵
+B <- matrix(0, nrow = 8, ncol = 1)
+
+for (i in 1:4) {
+  A[2 * i - 1, 1:2] <- original_coords[i, ]
+  A[2 * i, 3:4] <- original_coords[i, ]
+  A[2 * i - 1, 5] <- 1
+  A[2 * i, 6] <- 1
+  B[2 * i - 1] <- new_coords[i, 1]
+  B[2 * i] <- new_coords[i, 2]
+}
+
+# 求解最小二乘问题
+params <- solve(t(A) %*% A) %*% t(A) %*% B
+
+# 打印解
+params
+
+
+
+# 定义坐标转换函数
+coordinate_transform <- function(x, y, a, b, c, d, e, f) {
+  x_prime <- a * x + b * y + e
+  y_prime <- c * x + d * y + f
+  return(c(x_prime, y_prime))
+}
+
+# ASV参数值
+a <- -0.64775654
+b <- 0.73731521
+c <- 1.19938016
+d <- 0.40262612
+e <- -0.08237639
+f <- -0.0866311
+
+# 要转换的列索引（从1开始）
+x_column <- 1
+y_column <- 2
+
+# 读取文件
+data <- read.table("axis_MAGs_YAS3.txt", header = TRUE,row.names = 1)
+fff <- coordinate_transform(data[1, 1], data[1, 2], a, b, c, d, e, f)
+
+# 转换坐标并输出结果
+transformed_coords <- data.frame()
+for (i in 1:nrow(data)) {
+  x <- data[i, x_column]
+  y <- data[i, y_column]
+  new_coords <- coordinate_transform(x, y, a, b, c, d, e, f)
+  transformed_coords <- rbind(transformed_coords, new_coords)
+}
+
+# 可选：将转换后的坐标保存到文件
+write.csv(transformed_coords, file = "transformed_coords.csv")
+
+
+
